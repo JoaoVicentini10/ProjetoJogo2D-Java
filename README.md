@@ -24,7 +24,7 @@ Pegue a katana, derrote todos os inimigos da fase e siga para a próxima área.
 |---|---|
 | `WASD` ou setas | Andar |
 | `Shift` | Correr |
-| `Espaço` | Pular |
+| `Espaço` | Dash |
 | `Z` | Atacar (precisa da katana) |
 | `X` | Usar o poder (precisa da katana e de cargas) |
 | `C` | Parry (depois de liberado) |
@@ -57,8 +57,8 @@ res/            # Sprites, mapas e fonte
 
 ## Próximos passos
 
-- [ ] Trocar o pulo por um dash
-- [ ] Melhorar a recompensa do parry
+- [x] Trocar o pulo por um dash
+- [x] Melhorar a recompensa do parry
 - [ ] Novos tipos de inimigos
-- [ ] Tela de vitória
+- [x] Tela de vitória
 - [ ] Sons e música
