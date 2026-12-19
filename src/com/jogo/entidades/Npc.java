@@ -136,7 +136,7 @@ public class Npc extends Entity {
 
 	/* --- Chamado quando o jogador encosta na saída ainda trancada --- */
 	public void falarSaidaBloqueada() {
-		if (!showMessage) abrirDialogo(FALAS_SAIDA_BLOQUEADA, false);
+		if (!showMessage && Game.enemies.size() > 0) abrirDialogo(FALAS_SAIDA_BLOQUEADA, false);
 	}
 
 	private void abrirDialogo(String[] falas, boolean liberaParry) {
@@ -176,7 +176,7 @@ public class Npc extends Entity {
 		// Descarta botões apertados durante a conversa
 		Game.player.Atq = false;
 		Game.player.Poder = false;
-		Game.player.jump = false;
+		Game.player.dash = false;
 
 		if (!tutorial) return;
 		if (etapa == Etapa.INICIO) {
@@ -188,10 +188,10 @@ public class Npc extends Entity {
 
 	/* --- Some em partículas e reaparece na frente da saída --- */
 	private void irParaSaida() {
-		World.gerarParticulas(20, getX() + 8, getY() + 8);
+		World.gerarParticulas(20, getX() + 8, getY() + 8, Particulas.FUMACA);
 		x = saidaX;
 		y = saidaY;
-		World.gerarParticulas(20, getX() + 8, getY() + 8);
+		World.gerarParticulas(20, getX() + 8, getY() + 8, Particulas.FUMACA);
 		etapa = Etapa.NA_SAIDA;
 		tutorialConcluido = true;
 	}

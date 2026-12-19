@@ -35,7 +35,7 @@ import com.jogo.entidades.PoderUsado;
 import com.jogo.graficos.Spritesheet;
 import com.jogo.graficos.UI;
 import com.jogo.graficos.entrada;
-//import com.jogo.world.Camera;
+import com.jogo.world.Camera;
 import com.jogo.world.World;
 
 public class Game extends Canvas implements Runnable, KeyListener, MouseListener, MouseMotionListener{
@@ -96,6 +96,20 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 	public boolean saveGame = false;			//Gatilho para salvar o jogo
 	
 	public static boolean canParry = false;		////Controla se o jogador pode ou não dar parry 
+	
+	/* --- Impacto dos golpes --- */
+	private static int framesCongelado = 0;		//O mundo para por um instante
+	private static int framesTremor = 0;		//A câmera treme
+	private static int forcaTremor = 0;
+	
+	public static void congelar(int frames) {
+		framesCongelado = Math.max(framesCongelado, frames);
+	}
+	
+	public static void tremer(int frames, int forca) {
+		framesTremor = Math.max(framesTremor, frames);
+		forcaTremor = Math.max(forcaTremor, forca);
+	}
 	
 	/* --- Variaveis genericas --- */
 	public int pixels[];		//Vetor de cores da tela
@@ -217,6 +231,12 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 				return;
 			}
 			
+			if(framesTremor > 0 && --framesTremor == 0) forcaTremor = 0;
+			if(framesCongelado > 0) {
+				framesCongelado--;
+				return;
+			}
+			
 			if(pediuSentar) {
 				pediuSentar = false;
 				Banco banco = CenaFinal.bancoDaFase();
@@ -270,19 +290,6 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		
 	}
 	
-	/*
-	public void drawRectangleExemplo(int xoff, int yoff){
-		for(int xx = 0; xx < 32 ; xx++) {
-			for(int yy = 0; yy < 32; yy++) {
-				int xOff = xx + xoff;
-				int yOff = yy + yoff;
-				if(xOff < 0 || yOff < 0 || xOff >= WIDTH || yOff >= HEIGHT) 
-					continue;
-				pixels[xOff + (yOff*WIDTH)] = 0xff0000;
-			}
-		}
-	}*/
-	
 	/* --- Sistema de renderização --- */
 	public void render() {
 		BufferStrategy bs = this.getBufferStrategy();
@@ -295,6 +302,13 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		Graphics g = image.getGraphics();
 		g.setColor(new Color(0,0,0));
 		g.fillRect(0, 0, WIDTH,HEIGHT);
+		
+		// Tremor: desloca a câmera só enquanto o mundo é desenhado
+		int cameraX = Camera.x, cameraY = Camera.y;
+		if(framesTremor > 0 && gameState == "normal") {
+			Camera.x += rand.nextInt(forcaTremor*2 + 1) - forcaTremor;
+			Camera.y += rand.nextInt(forcaTremor*2 + 1) - forcaTremor;
+		}
 		
 		//Renderiza as camadas do jogo
 		world.render(g); // Cenário
@@ -314,6 +328,8 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 			cenaFinal.render(g); // Desenha o jogador sentado e esconde a interface
 		}else {
 			player.render(g); // Jogador
+			Camera.x = cameraX;
+			Camera.y = cameraY;
 			ui.render(g); // Interface 
 			if(npc != null) {
 			    npc.renderUI(g); 
@@ -321,7 +337,6 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		}
 		
 		g = bs.getDrawGraphics();
-		//drawRectangleExemplo(xx, yy);
 		g.drawImage(image, 0, 0, WIDTH*SCALE, HEIGHT*SCALE, null );
 		//g.drawImage(image, 0, 0, Toolkit.getDefaultToolkit().getScreenSize().width, Toolkit.getDefaultToolkit().getScreenSize().height, null );
 		if(gameState =="game_over") {
@@ -341,18 +356,13 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		//Sistema para renderizar o minimapa
 		if(gameState != "menu" && gameState != "final") {
 			World.renderMiniMapa();
-			g.fillRect(778, 18, (World.WIDTH*5)/2 + 4, (World.HEIGHT*5)/2 + 4);
-			g.drawImage(minimapa, 780, 20,(World.WIDTH*5)/2, (World.HEIGHT*5)/2 ,  null);
+			int tamanho = 96;
+			int minimapaX = WIDTH*SCALE - tamanho - 20;
+			g.setColor(Color.black);
+			g.fillRect(minimapaX - 2, 18, tamanho + 4, tamanho + 4);
+			g.drawImage(minimapa, minimapaX, 20, tamanho, tamanho, null);
 		}
 		
-		
-		/*
-		Graphics2D g2 = (Graphics2D) g;
-		double angleMouse = Math.atan2(200+25 - my, 200+25 - mx);
-		g2.rotate(angleMouse, 200+25, 200+25);
-		g.setColor(Color.red);
-		g.fillRect(200, 200, 50, 50);
-		*/
 		
 		bs.show();
 		
@@ -430,7 +440,6 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		}
 		if(e.getKeyCode() == KeyEvent.VK_SHIFT) {
 			player.running = true;
-			player.speed = player.speedRunning;
 		}
 		if(e.getKeyCode() == KeyEvent.VK_X) {
 			player.Poder = true;
@@ -456,7 +465,7 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 			gameState = "menu";
 			Menu.pausa = true;
 		}if(e.getKeyCode() == KeyEvent.VK_SPACE) {
-			player.jump = true;
+			player.dash = true;
 		}if(e.getKeyCode() == KeyEvent.VK_P) {
 			if(gameState == "normal") {
 				this.saveGame = true;
@@ -491,7 +500,6 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		}
 		if(e.getKeyCode() == KeyEvent.VK_SHIFT) {
 			player.running = false;
-			player.speed = player.normalSpeed;
 		}
 		
 	}

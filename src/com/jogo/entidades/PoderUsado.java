@@ -2,6 +2,8 @@ package com.jogo.entidades;
 
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.jogo.graficos.Sprites;
 import com.jogo.main.Game;
@@ -14,7 +16,8 @@ public class PoderUsado extends Entity {
 	private double dx;      // Direção horizontal
 	private double dy;      // Direção vertical
 	private double spd = 2.8; // Velocidade do projétil
-	public int damage = 100;  // Dano causado ao inimigo
+	public int damage = 3;    // Dano causado ao inimigo (uma vez por projétil)
+	private final List<Enemy> atingidos = new ArrayList<>();
 
 	/* --- Variáveis de Tempo de Vida --- */
 	private int life = 100, curlife = 0; // Ajustei o life para o projétil viajar um pouco
@@ -52,8 +55,9 @@ public class PoderUsado extends Entity {
 		
 		for(int i = 0; i < Game.enemies.size(); i++) {
 			Enemy en = Game.enemies.get(i);
-			if(Entity.isColidding(this, en)) {
-				en.setArraste(dx, dy, spd);
+			if(!atingidos.contains(en) && Entity.isColidding(this, en)) {
+				atingidos.add(en);
+				en.receberPoder(this);
 			}
 		}
 	}

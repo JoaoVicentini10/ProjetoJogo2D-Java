@@ -5,15 +5,29 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 import com.jogo.main.Game;
-import com.jogo.world.AStar;
 import com.jogo.world.Camera;
-import com.jogo.world.Vector2i;
 import com.jogo.world.World;
 
 public class Mini_boss extends Enemy {
 	
 	// Vida, velocidade, dano, ataque e knockback são os campos herdados de Enemy.
 	// Não declare de novo aqui: os golpes do jogador alteram os campos de Enemy.
+	
+	public static final int VIDA_MAX = 30;
+	
+	/* --- Segunda fase: com metade da vida fica mais rápido e descansa menos --- */
+	public boolean furia = false;
+	
+	/* --- Investida: prepara, corre em linha reta e fica tonto se bater numa parede --- */
+	private enum Investida { NENHUMA, PREPARANDO, CORRENDO }
+	private static final int PREPARO = 40;
+	private static final int CORRIDA = 45;
+	private static final double VELOCIDADE_INVESTIDA = 3.2;
+	private Investida investida = Investida.NENHUMA;
+	private int framesInvestida = 0;
+	private int recargaInvestida = 180;
+	private double investidaDx, investidaDy;
+	private boolean investidaAcertou = false;
 	
 	/* --- Sprites --- */ 
 	public BufferedImage[] rightMBoss, leftMBoss, upMBoss, downMBoss;
@@ -24,11 +38,15 @@ public class Mini_boss extends Enemy {
 		super(x, y, width, height, sprite);
 		
 		/* --- Atributos próprios do mini-boss --- */
-		life = 30;
+		life = VIDA_MAX;
 		speed = 0.8; // Um pouco mais lento por ser pesado
 		maxFrames = 15;
 		maxIndex = 3;
 		maskx = 4; masky = 4; maskw = 24; maskh = 28;
+		distanciaPerseguir = 150;
+		esperaDepoisDoAtaque = 60;
+		duracaoAtordoado = 90;
+		duracaoPostura = 180;
 		
 		/* --- Inicialização de Sprites de Movimento (32x32) --- */
 		rightMBoss = new BufferedImage[4];
@@ -59,146 +77,157 @@ public class Mini_boss extends Enemy {
 		}
 		
 		MBossBranco = Game.spritesheet_Inimigo02.getSprite(256, 0, 32, 32);
-		MBossMorto = Game.spritesheet_Inimigo02.getSprite(256, 32, 32, 32);
+		MBossMorto = Game.spritesheet_Inimigo02.getSprite(288, 0, 32, 32);
 	}
 	
 	public void tick() {
-		if(!dano) {
-			if (!isAttacking) {
-				/* --- Perseguição e IA --- */
-				if (this.calculateDistance(this.getX(), this.getY(), Game.player.getX(), Game.player.getY()) < 150) {
-					if (!this.isColiddingWhithPlayer()) {
-						timerPath++;
-						if (path == null || path.size() == 0 || timerPath >= 30) {
-							Vector2i start = new Vector2i((int) (x / 16), (int) (y / 16));
-							Vector2i end = new Vector2i((int) ((Game.player.getX() + 8) / 16), (int) ((Game.player.getY() + 8) / 16));
-							path = AStar.findPath(Game.world, start, end);
-							timerPath = 0;
-						}
-						if (path != null && path.size() > 0) { followPath(path); }
-					} else {
-						virarParaJogador();
-						isAttacking = true;
-						attackIndex = 0;
-						attackFrames = 0;
-					}
-				}
-
-				/* --- Animação de Movimento --- */
-				frames++;
-				if (frames >= maxFrames) {
-					frames = 0; index++;
-					if (index > maxIndex) index = 0;
-				}
-			} else {
-				/* --- Lógica de Animação de Ataque --- */
-				attackFrames++;
-				if (attackFrames >= maxAttackFrames) {
-					attackFrames = 0;
-					attackIndex++;
-					if (attackIndex == 2) { verificarColisaoAtaqueInimigo(); }
-					if (attackIndex >= 4) { attackIndex = 0; isAttacking = false; }
-				}
-			}
-		} else {
-			/* --- Estado de Dano e Knockback --- */
-			this.damageCurrent++;
-			if (this.damageCurrent >= damageFrames) { this.damageCurrent = 0; this.dano = false; }
-			if (knockbackSpeed > 0) {
-				if (World.isFree((int)(x + (knockbackDx * knockbackSpeed)), (int)y, 0)) x += knockbackDx * knockbackSpeed;
-				if (World.isFree((int)x, (int)(y + (knockbackDy * knockbackSpeed)), 0)) y += knockbackDy * knockbackSpeed;
-				knockbackSpeed *= 0.8;
-			}
+		if (recargaInvestida > 0) recargaInvestida--;
+		if (!furia && life > 0 && life <= VIDA_MAX / 2) entrarEmFuria();
+		super.tick();
+	}
+	
+	private void entrarEmFuria() {
+		furia = true;
+		speed = 1.1;
+		maxFrames = 9;
+		maxAttackFrames = 8;
+		esperaDepoisDoAtaque = 40;
+		recargaInvestida = 60;
+		World.gerarParticulas(60, (int) centroX(), (int) centroY(), Particulas.FOGO);
+		Game.congelar(10);
+		Game.tremer(30, 2);
+	}
+	
+	public boolean emCombate() {
+		return life < VIDA_MAX || distanciaDoJogador() < distanciaPerseguir;
+	}
+	
+	protected void pensar() {
+		if (investida != Investida.NENHUMA) {
+			tickInvestida();
+			return;
+		}
+		double distancia = distanciaDoJogador();
+		if (recargaInvestida == 0 && distancia > 45 && distancia < 140 && livre(x, y)) {
+			virarParaJogador();
+			investida = Investida.PREPARANDO;
+			framesInvestida = 0;
+			return;
+		}
+		super.pensar();
+	}
+	
+	private void tickInvestida() {
+		framesInvestida++;
+		if (investida == Investida.PREPARANDO) {
+			if (framesInvestida < PREPARO) return;
+			// Mira no jogador só agora: depois disso não muda mais de direção
+			double angulo = Math.atan2(Game.player.getY() + 8 - centroY(), Game.player.getX() + 8 - centroX());
+			investidaDx = Math.cos(angulo);
+			investidaDy = Math.sin(angulo);
+			virarParaJogador();
+			investida = Investida.CORRENDO;
+			framesInvestida = 0;
+			investidaAcertou = false;
+			return;
 		}
 		
-		collidingBullet();
-		if (life <= 0) { this.morto(); }
-	}
-	
-	// Ataca na direção em que o jogador está, não na direção em que andava
-	private void virarParaJogador() {
-		int dx = (Game.player.getX() + 8) - (getX() + 16);
-		int dy = (Game.player.getY() + 8) - (getY() + 16);
-		if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? right_dir : left_dir;
-		else dir = dy > 0 ? down_dir : up_dir;
-	}
-	
-	// Cada projétil acerta o boss uma vez só e é destruído
-	public void collidingBullet() {
-		for (int i = 0; i < Game.poder.size(); i++) {
-			PoderUsado p = Game.poder.get(i);
-			if (Entity.isColidding(this, p)) {
-				life -= 5;
-				dano = true;
-				World.gerarParticulas(20, getX() + 16, getY() + 16);
-				Game.poder.remove(p);
-				return;
-			}
+		double nx = x + investidaDx * VELOCIDADE_INVESTIDA;
+		double ny = y + investidaDy * VELOCIDADE_INVESTIDA;
+		if (!livre(nx, ny)) {
+			Game.tremer(15, 2);
+			World.gerarParticulas(25, (int) centroX(), (int) centroY(), Particulas.FUMACA);
+			atordoar(duracaoAtordoado);
+			return;
+		}
+		x = nx;
+		y = ny;
+		if (framesInvestida % 4 == 0) {
+			World.gerarParticulas(2, (int) centroX(), getY() + 30, furia ? Particulas.FOGO : Particulas.FUMACA);
+		}
+		if (!investidaAcertou && golpear(new Rectangle(getX() + maskx, getY() + masky, maskw, maskh))) {
+			if (atordoado > 0) return; // foi aparado
+			investidaAcertou = true;
+		}
+		if (framesInvestida >= CORRIDA) {
+			cancelarAcoes();
+			esperaAtaque = esperaDepoisDoAtaque;
 		}
 	}
 	
-	// Pesado demais para ser arrastado pelo poder
-	public void setArraste(double dx, double dy, double spd) {}
+	protected void cancelarAcoes() {
+		super.cancelarAcoes();
+		if (investida != Investida.NENHUMA) {
+			investida = Investida.NENHUMA;
+			recargaInvestida = furia ? 150 : 300;
+			path = null;
+			timerPath = 30;
+		}
+	}
 	
-	public void verificarColisaoAtaqueInimigo() {
-	    Rectangle attackMask = null;
-	    // Ajuste das máscaras para o tamanho dos sprites de ataque (48x32 ou 32x48)
-	    if (dir == right_dir) attackMask = new Rectangle(getX(), getY(), 48, 32);
-	    else if (dir == left_dir) attackMask = new Rectangle(getX() - 16, getY(), 48, 32);
-	    else if (dir == up_dir) attackMask = new Rectangle(getX(), getY() - 16, 32, 48);
-	    else if (dir == down_dir) attackMask = new Rectangle(getX(), getY(), 32, 48);
-
-	    if (attackMask != null && attackMask.intersects(new Rectangle(Game.player.getX(), Game.player.getY(), 16, 16))) {
-	        if (Game.player.isParrying) {
-	            this.dano = true;
-	            double angle = Math.atan2(getY() - Game.player.getY(), getX() - Game.player.getX());
-	            this.knockbackDx = Math.cos(angle);
-                this.knockbackDy = Math.sin(angle);
-                this.knockbackSpeed = 2.0;
-	            
-	            Game.player.setKnockback(Math.cos(angle + Math.PI), Math.sin(angle + Math.PI), 1.0);
-	            World.gerarParticulas(15, Game.player.getX() + 8, Game.player.getY() + 8);
-	            this.isAttacking = false; 
-	            Game.player.isParrying = false;
-	        } else if (!Game.player.dano) { 
-	            Game.player.levarDano(1);
-	            World.gerarParticulas(5, Game.player.getX() + 8, Game.player.getY() + 8);
-	        }
-	    }
+	// Só o terceiro golpe do combo interrompe o boss, e não duas vezes seguidas
+	protected boolean interrompidoPor(boolean forte) {
+		if (!forte || framesPostura > 0) return false;
+		framesPostura = duracaoPostura;
+		return true;
+	}
+	
+	// Pesado demais para ser arrastado: o projétil se desfaz nele
+	public void receberPoder(PoderUsado p) {
+		life -= p.damage;
+		framesBranco = 8;
+		World.gerarParticulas(20, (int) centroX(), (int) centroY());
+		Game.poder.remove(p);
+	}
+	
+	public void setKnockback(double dx, double dy, double speed) {
+		super.setKnockback(dx, dy, speed * 0.5);
+	}
+	
+	// Espera o jogador parado e não é empurrado pelos outros
+	protected void patrulhar() {}
+	protected void separarDosOutros() {}
+	
+	// O boss ocupa 2x2 tiles
+	protected boolean livre(double nx, double ny) {
+		int px = (int) nx, py = (int) ny;
+		return World.isFree(px, py, 0) && World.isFree(px + 16, py, 0) &&
+				World.isFree(px, py + 16, 0) && World.isFree(px + 16, py + 16, 0);
 	}
 	
 	public void morto() {
 		Game.enemies.remove(this);
 		Game.entities.remove(this);
-		Game.entities.add(new Entity(this.getX(), this.getY(), 32, 32, MBossMorto));
+		Game.entities.add(0, new Cadaver(this.getX(), this.getY(), 32, downMBoss[0], MBossBranco, MBossMorto));
+		World.gerarParticulas(80, (int) centroX(), (int) centroY());
+		World.gerarParticulas(40, (int) centroX(), (int) centroY(), Particulas.FOGO);
+		Game.congelar(15);
+		Game.tremer(40, 3);
 	}
 
 	public void render(Graphics g) {
-		BufferedImage currentSprite = null;
 		int renderX = this.getX() - Camera.x;
 		int renderY = this.getY() - Camera.y;
-
-		if (!isAttacking) {
-			if (dir == right_dir) currentSprite = rightMBoss[index];
-			else if (dir == left_dir) currentSprite = leftMBoss[index];
-			else if (dir == up_dir) currentSprite = upMBoss[index];
-			else if (dir == down_dir) currentSprite = downMBoss[index];
-			
-			if (dano) { g.drawImage(MBossBranco, renderX, renderY, 32, 32, null); } 
-			else { g.drawImage(currentSprite, renderX, renderY, 32, 32, null); }
+		boolean preparando = investida == Investida.PREPARANDO;
+		if (preparando) renderX += (framesInvestida / 3) % 2 == 0 ? 1 : -1; // treme antes de correr
+		
+		if (framesBranco > 0) {
+			g.drawImage(MBossBranco, renderX, renderY, null);
+		} else if (isAttacking || investida != Investida.NENHUMA) {
+			// Na investida: braço erguido ao preparar, golpe aberto ao correr
+			int quadro = isAttacking ? attackIndex : preparando ? 1 : 2 + (framesInvestida / 5) % 2;
+			if (dir == right_dir) g.drawImage(MBossAttackRight[quadro], renderX, renderY, null);
+			else if (dir == left_dir) g.drawImage(MBossAttackLeft[quadro], renderX - 16, renderY, null);
+			else if (dir == up_dir) g.drawImage(MBossAttackUp[quadro], renderX, renderY - 16, null);
+			else g.drawImage(MBossAttackDown[quadro], renderX, renderY, null);
 		} else {
-			if (dir == right_dir) {
-				currentSprite = MBossAttackRight[attackIndex];
-			} else if (dir == left_dir) { 
-				currentSprite = MBossAttackLeft[attackIndex]; renderX -= 16; 
-			} else if (dir == up_dir) { 
-				currentSprite = MBossAttackUp[attackIndex]; renderY -= 16; 
-			} else if (dir == down_dir) { 
-				currentSprite = MBossAttackDown[attackIndex]; 
-			}
-
-			if (dano) { g.drawImage(MBossBranco, this.getX() - Camera.x, this.getY() - Camera.y, 32, 32, null); } 
-			else { g.drawImage(currentSprite, renderX, renderY, null); }
+			BufferedImage[] andando = dir == right_dir ? rightMBoss : dir == left_dir ? leftMBoss : dir == up_dir ? upMBoss : downMBoss;
+			g.drawImage(andando[index], renderX, renderY, null);
 		}
+		
+		if (preparando || (isAttacking && attackIndex < 2)) {
+			g.drawImage(ATENÇÃO, getX() + 8 - Camera.x, getY() - Camera.y - 18, null);
+		}
+		renderEstrelas(g);
 	}
 }

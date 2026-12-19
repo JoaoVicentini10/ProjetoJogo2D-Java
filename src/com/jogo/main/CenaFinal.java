@@ -87,6 +87,8 @@ public class CenaFinal {
 		Npc.tutorialConcluido = false;
 		UI.aprendeuAtaque = false;
 		UI.aprendeuPoder = false;
+		UI.aprendeuDash = false;
+		UI.aprendeuParry = false;
 		Game.canParry = false;
 		Game.CUR_LEVEL = 1;
 		World.restartGame("level1.png", true);

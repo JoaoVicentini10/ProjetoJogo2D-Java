@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.jogo.entidades.Banco;
+import com.jogo.entidades.Mini_boss;
+import com.jogo.entidades.Player;
 import com.jogo.main.CenaFinal;
 import com.jogo.main.Game;
 
@@ -24,6 +26,8 @@ public class UI {
 	/* --- Dicas de botões: somem quando o jogador usa o comando --- */
 	public static boolean aprendeuAtaque = false; // completou um combo
 	public static boolean aprendeuPoder = false;  // lançou um poder
+	public static boolean aprendeuDash = false;   // deu um dash
+	public static boolean aprendeuParry = false;  // aparou um golpe
 	
 	/* --- Fontes dos textos dentro do jogo --- */
 	public static final Font FONTE_TEXTO = new Font(Font.DIALOG, Font.PLAIN, 12);
@@ -37,21 +41,6 @@ public class UI {
 		int height = 12;
 		
 		/* --- Barra de Vida --- */
-		// Fundo da barra
-		/*
-		g.setColor(Color.red);
-		g.fillRect(8, 8, 70, 8);
-		
-		// Barra frontal
-		g.setColor(Color.green);
-		// O cálculo abaixo faz a barra diminuir proporcionalmente à vida do player
-		g.fillRect(8, 8, (int)((Game.player.vida / Game.player.vidamax) * 70), 8);
-		
-		// Texto da vida
-		g.setColor(Color.white);
-		g.setFont(new Font("arial", Font.PLAIN, 8));
-		g.drawString((int) Game.player.vida + "/" + (int) Game.player.vidamax, 30, 15);*/
-		
 		for(int i = Game.player.vidamax; i > 0; i--) {
 			int x = (-2) + i * 12;
 			int y = 8;
@@ -72,8 +61,39 @@ public class UI {
 			g.drawImage(Sprites.PODER_EN, x, y, width, height, null); 
 		}
 		
+		renderFolego(g);
+		renderVidaDoBoss(g);
 		renderDicas(g);
 		renderJogoSalvo(g);
+	}
+	
+	// Barra de corrida (só aparece quando não está cheia)
+	private void renderFolego(Graphics g) {
+		Player p = Game.player;
+		if (p.folego < Player.FOLEGO_MAX) {
+			g.setColor(Color.black);
+			g.fillRect(10, 40, 52, 5);
+			g.setColor(p.exausto ? new Color(170, 60, 50) : new Color(230, 200, 90));
+			g.fillRect(11, 41, (int) (50 * p.folego / Player.FOLEGO_MAX), 3);
+		}
+	}
+	
+	private void renderVidaDoBoss(Graphics g) {
+		for (int i = 0; i < Game.enemies.size(); i++) {
+			if (!(Game.enemies.get(i) instanceof Mini_boss)) continue;
+			Mini_boss boss = (Mini_boss) Game.enemies.get(i);
+			if (!boss.emCombate()) return;
+			int x = 82, y = 10, largura = 160;
+			g.setColor(Color.black);
+			g.fillRect(x - 1, y - 1, largura + 2, 8);
+			g.setColor(new Color(70, 15, 20));
+			g.fillRect(x, y, largura, 6);
+			g.setColor(boss.furia ? new Color(255, 120, 20) : new Color(190, 20, 40));
+			g.fillRect(x, y, largura * Math.max(0, boss.life) / Mini_boss.VIDA_MAX, 6);
+			g.setColor(Color.black); // marca onde começa a segunda fase
+			g.fillRect(x + largura / 2, y, 1, 6);
+			return;
+		}
 	}
 	
 	public static void mostrarJogoSalvo() {
@@ -114,9 +134,10 @@ public class UI {
 		} else if (Game.player.arma) {
 			if (!aprendeuAtaque) {
 				linhas.add("Z: atacar");
-				linhas.add("Z 3 vezes: combo");
 			}
 			if (!aprendeuPoder && Game.player.poder > 0) linhas.add("X: usar poder");
+			if (aprendeuAtaque && !aprendeuDash) linhas.add("Espaço: dash");
+			if (Game.canParry && !aprendeuParry) linhas.add("C: parry");
 		}
 		Banco banco = CenaFinal.bancoDaFase();
 		if (banco != null && banco.liberado()) linhas.add(banco.podeSentar() ? "E: sentar" : "Descanse perto da fogueira");

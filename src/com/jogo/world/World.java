@@ -198,8 +198,12 @@ public class World {
 	
 	/* --- Sistema de particulas --- */
 	public static void gerarParticulas(int quantidade, int x, int y) {
+		gerarParticulas(quantidade, x, y, Particulas.SANGUE_INIMIGO);
+	}
+	
+	public static void gerarParticulas(int quantidade, int x, int y, java.awt.Color cor) {
 		for(int i = 0; i < quantidade; i ++) {
-			Game.entities.add(new Particulas((int) x, (int) y, 1, 1, null));
+			Game.entities.add(new Particulas(x, y, cor));
 		}
 	}
 	
@@ -237,9 +241,14 @@ public class World {
 		return false; // Bloqueado
 	}
 	
-	// True se a posição bate numa saída que ainda está trancada (inimigos vivos)
+	// A saída abre com a fase limpa. Na última fase ela nunca abre: o final é na fogueira
+	public static boolean saidaAberta() {
+		return Game.enemies.size() == 0 && Game.CUR_LEVEL < Game.MAX_LEVEL;
+	}
+	
+	// True se a posição bate numa saída que ainda está trancada
 	public static boolean bloqueadoPelaSaida(int xnext, int ynext) {
-		if (Game.enemies.size() == 0) return false;
+		if (saidaAberta()) return false;
 		java.awt.Rectangle retanguloPlayer = new java.awt.Rectangle(xnext, ynext, 16, 16);
 		for (int i = 0; i < Game.entities.size(); i++) {
 			Entity e = Game.entities.get(i);

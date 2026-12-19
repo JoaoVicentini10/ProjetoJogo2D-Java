@@ -28,6 +28,13 @@ public class Sprites {
 		};
 		public static BufferedImage BANCO = Game.spritesheet_Tiles.getSprite(48, 96, 16, 16);
 		
+		//INIMIGO ATORDOADO (estrelinhas girando)
+		public static BufferedImage[] ESTRELAS = {
+				Game.spritesheet_Tiles.getSprite(0, 112, 16, 16),
+				Game.spritesheet_Tiles.getSprite(16, 112, 16, 16),
+				Game.spritesheet_Tiles.getSprite(32, 112, 16, 16)
+		};
+		
 		//VIDA
 		public static BufferedImage CHAPEU_VIDA = Game.spritesheet_Tiles.getSprite(0, 64, 16, 16);
 		public static BufferedImage CHAPEU_VIDA_PRETO = Game.spritesheet_Tiles.getSprite(16, 64, 16, 16);
