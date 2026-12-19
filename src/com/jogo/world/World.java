@@ -20,7 +20,6 @@ import com.jogo.entidades.PoderBasico;
 import com.jogo.entidades.PoderUsado;
 import com.jogo.entidades.TransitionWall;
 import com.jogo.graficos.Sprites;
-import com.jogo.graficos.UI;
 import com.jogo.main.Game;
 
 public class World {
@@ -61,7 +60,7 @@ public class World {
 						else tiles[xx +(yy * WIDTH)] = new FloorTile(xx*16,yy*16,Tile.TILE_GRAMA_3);
 					}
 					
-					// Chão de Pedra (Cinza: 9BADB7)
+					// Pedra (Cinza: 9BADB7): obstáculo, não dá para andar por cima
 					else if (pixelAtual == 0xFF9BADB7){
 						int chance = Game.rand.nextInt(100);
 						if(chance < 70) tiles[xx +(yy * WIDTH)] = new WallTile(xx*16,yy*16,Tile.TILE_CHÃO_PEDRA_1);
@@ -103,7 +102,7 @@ public class World {
 					
 					//Mini-Boss
 					else if(pixelAtual == 0xFFb90000) {
-						Mini_boss mb = new Mini_boss(xx * 16, yy * 16, 16, 16, Mini_boss.ENEMY_EN);
+						Mini_boss mb = new Mini_boss(xx * 16, yy * 16, 32, 32, Mini_boss.ENEMY_EN);
 						Game.enemies.add(mb);
 						Game.entities.add(mb);
 					}
@@ -202,6 +201,9 @@ public class World {
 	
 	// Verifica se a posição futura está livre de obstáculos
 	public static boolean isFree(int xnext, int ynext, int zplayer) {
+		// Fora do mapa conta como bloqueado
+		if (xnext < 0 || ynext < 0 || xnext + TILE_SIZE > WIDTH * TILE_SIZE || ynext + TILE_SIZE > HEIGHT * TILE_SIZE) return false;
+		
 		// Calcula os 4 cantos do jogador no grid de Tiles
 		int x1 = xnext / TILE_SIZE;
 		int y1 = ynext / TILE_SIZE;
@@ -253,7 +255,6 @@ public class World {
 		Game.atq = new ArrayList<PoderBasico>();
 
 		if (resetPlayer) {
-			UI.poder = 0;
 			Game.player = new Player(0, 0, 16, 16, Game.spritesheet_Jogador.getSprite(0, 0, 16, 16));
 		}
 

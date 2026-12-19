@@ -17,20 +17,20 @@ public class Enemy extends Entity {
 
 	/* --- Atributos de Status e Física --- */
 	public int life = 5;
-	private double speed = 1;
-	private double knockbackDx = 0, knockbackDy = 0, knockbackSpeed = 0;
+	protected double speed = 1;
+	protected double knockbackDx = 0, knockbackDy = 0, knockbackSpeed = 0;
 	
 	/* --- Direções --- */
 	public int right_dir = 0, left_dir = 1, up_dir = 2, down_dir = 3;
 	public int dir = down_dir;
 
 	/* --- Variáveis de Animação e Máscara de Colisão --- */
-	private int frames = 0, maxFrames = 20, index = 0, maxIndex = 1;
-	private int maskx = 4, masky = 2, maskw = 8, maskh = 12;
+	protected int frames = 0, maxFrames = 20, index = 0, maxIndex = 1;
+	protected int maskx = 4, masky = 2, maskw = 8, maskh = 12;
 	
 	/* --- Variáveis de Ataque --- */
 	public boolean isAttacking = false;
-	private int attackFrames = 0, maxAttackFrames = 10, attackIndex = 0;
+	protected int attackFrames = 0, maxAttackFrames = 10, attackIndex = 0;
 	
 	/* --- Sprites --- */ 
 	public static BufferedImage ENEMY_EN = null;
@@ -42,15 +42,15 @@ public class Enemy extends Entity {
 
 	/* --- Estados de Dano e Stun --- */
 	public boolean dano = false;
-	private int damageFrames = 15; 
-	private int damageCurrent = 0;
+	protected int damageFrames = 15; 
+	protected int damageCurrent = 0;
 	
 	private boolean sendoArrastado = false;
 	private double arrasteDx, arrasteDy, arrasteSpd;
 
 	/* --- Inteligência Artificial --- */
 	protected List<Node> path;
-	private int timerPath = 0;
+	protected int timerPath = 0;
 
 	public Enemy(int x, int y, int width, int height, BufferedImage sprite) {
 		super(x, y, width, height, null);
@@ -215,8 +215,7 @@ public class Enemy extends Entity {
 	            
 	            
 	        } else if (!Game.player.dano) { 
-	            Game.player.vida -= 1;
-	            Game.player.dano = true;
+	            Game.player.levarDano(1);
 	            World.gerarParticulas(5, Game.player.getX() + 8, Game.player.getY() + 8);
 	        }
 	    }

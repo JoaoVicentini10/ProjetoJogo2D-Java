@@ -7,41 +7,27 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.jogo.main.Game;
 
 public class UI {
-	
-	/* --- Variáveis de Status do Jogador --- */
-	public static int poderUsado;
-	public static int poder;
 	
 	/* --- Aviso de "Jogo salvo" --- */
 	private static final int DURACAO_SALVO = 150; // frames (2,5 s)
 	private static final int FADE_SALVO = 30;     // últimos frames somem aos poucos
 	private static int framesSalvo = 0;
 	
+	/* --- Dicas de botões: somem quando o jogador usa o comando --- */
+	public static boolean aprendeuAtaque = false; // completou um combo
+	public static boolean aprendeuPoder = false;  // lançou um poder
+	
 	/* --- Fontes dos textos dentro do jogo --- */
 	public static final Font FONTE_TEXTO = new Font(Font.DIALOG, Font.PLAIN, 12);
 	public static final Font FONTE_ENTER = new Font("arial", Font.BOLD, 9);
 	
 
-	/* --- Construtor e Inicialização --- */
-	public UI() {
-		UI.poder = 0;
-	}
-
-	/* --- Métodos de Acesso (Getters e Setters) --- */
-	public int getPoder() {
-		return poder;
-	}
-	
-
-	public void setPoder(int poder) {
-		UI.poder = poder;
-	}
-	
-	
 	/* --- Sistema de Renderização da Interface --- */
 	public void render(Graphics g) {
 		// Configurações de tamanho para ícones
@@ -78,12 +64,13 @@ public class UI {
 		
 		/* --- Exibição de Ícones de Poder --- */
 		// Desenha um ícone para cada "carga" de poder que o jogador possui
-		for (int i = 0; i < poder - poderUsado; i++) {
+		for (int i = 0; i < Game.player.poder; i++) {
 			int x = 10 + i * 12;
 			int y = 24;
 			g.drawImage(Sprites.PODER_EN, x, y, width, height, null); 
 		}
 		
+		renderDicas(g);
 		renderJogoSalvo(g);
 	}
 	
@@ -111,6 +98,44 @@ public class UI {
 		g2.drawString("Jogo salvo", x + 16, y + 10);
 		
 		g2.setComposite(original);
+	}
+	
+	// Dicas de botões do momento, centralizadas na parte de baixo da tela
+	private void renderDicas(Graphics g) {
+		if (!"normal".equals(Game.gameState)) return;
+		if (Game.npc != null && Game.npc.showMessage) return;
+		
+		List<String> linhas = new ArrayList<>();
+		if (Game.npc != null && Game.npc.esperandoKatana()) {
+			linhas.add("Setas: andar");
+			linhas.add("Shift: correr");
+		} else if (Game.player.arma) {
+			if (!aprendeuAtaque) {
+				linhas.add("Z: atacar");
+				linhas.add("Z 3 vezes: combo");
+			}
+			if (!aprendeuPoder && Game.player.poder > 0) linhas.add("X: usar poder");
+		}
+		if (linhas.isEmpty()) return;
+		
+		g.setFont(FONTE_TEXTO);
+		FontMetrics fm = g.getFontMetrics();
+		int largura = 0;
+		for (String linha : linhas) largura = Math.max(largura, fm.stringWidth(linha));
+		
+		int alturaLinha = 14;
+		int caixaW = largura + 12;
+		int caixaH = linhas.size() * alturaLinha + 6;
+		int caixaX = (Game.WIDTH - caixaW) / 2;
+		int caixaY = Game.HEIGHT - caixaH - 6;
+		g.setColor(new Color(0, 0, 0, 150));
+		g.fillRect(caixaX, caixaY, caixaW, caixaH);
+		
+		g.setColor(Color.white);
+		for (int i = 0; i < linhas.size(); i++) {
+			int x = (Game.WIDTH - fm.stringWidth(linhas.get(i))) / 2;
+			g.drawString(linhas.get(i), x, caixaY + 13 + i * alturaLinha);
+		}
 	}
 	
 	/* --- Metodo para escrita de strings --- */

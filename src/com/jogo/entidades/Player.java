@@ -61,6 +61,8 @@ public class Player extends Entity {
 	private int framesDano = 0;
 	public int vida = 5;
 	public int vidamax = 5;
+	private static final int DURACAO_SPRITE_DANO = 10;
+	private int framesSpriteDano = 0; // quanto falta mostrando o sprite de dano
 
 	/* --- Gatilhos de Ação e Input --- */
 	public boolean Poder = false;
@@ -195,6 +197,9 @@ public class Player extends Entity {
 
 	/* --- Sistema de Lógica (Atualização) --- */
 	public void tick() {
+		if (framesSpriteDano > 0) framesSpriteDano--;
+		if (!arma) Atq = false; // sem a katana, o ataque não fica guardado para depois
+		
 		if (!isAttacking) {
 			/* --- Lógica de Pulo --- */
 			if (jump) {
@@ -291,7 +296,7 @@ public class Player extends Entity {
 				Poder = false;
 				if (arma && poder > 0) {
 					poder--;
-					UI.poderUsado += 1;
+					UI.aprendeuPoder = true;
 					int dx = 0, dy = 0;
 					if (dir == right_dir) dx = 1;
 					else if (dir == left_dir) dx = -1;
@@ -314,6 +319,7 @@ public class Player extends Entity {
 				if(combo > 3) {
 					combo = 1;
 				}
+				if(combo == 3) UI.aprendeuAtaque = true;
 				comboTimer = 0;
 			}
 			
@@ -381,7 +387,7 @@ public class Player extends Entity {
 
 		for (int i = 0; i < Game.enemies.size(); i++) {
 			Enemy en = Game.enemies.get(i);
-			if (hitbox.intersects(new java.awt.Rectangle(en.getX(), en.getY(), 16, 16))) {
+			if (hitbox.intersects(new java.awt.Rectangle(en.getX(), en.getY(), en.getWidth(), en.getHeight()))) {
 				if(combo < 3) {
 					en.life -= 1;
 					en.dano = true;
@@ -396,6 +402,12 @@ public class Player extends Entity {
 				}
 			}
 		}
+	}
+	
+	public void levarDano(int quantidade) {
+		vida -= quantidade;
+		dano = true;
+		framesSpriteDano = DURACAO_SPRITE_DANO;
 	}
 	
 	public void setKnockback(double dx, double dy, double speed) {
@@ -418,7 +430,6 @@ public class Player extends Entity {
 			if (e instanceof Poder) {
 				if (Entity.isColidding(this, e)) {
 					poder += 5;
-					UI.poder += 5;
 					Game.entities.remove(e);
 					return;
 				}
@@ -459,9 +470,8 @@ public class Player extends Entity {
 			Entity e = Game.entities.get(i);
 			if (e instanceof Lifepack) {
 				if (Entity.isColidding(this, e)) {
-					if (vida < 5) {
+					if (vida < vidamax) {
 						vida += 1;
-						if (vida > 5) vida = 5;
 						Game.entities.remove(e);
 						return;
 					}
@@ -475,7 +485,7 @@ public class Player extends Entity {
 		BufferedImage spriteAtual = null;
 		BufferedImage[] animaçãoAtual = null;
 
-		if (isAttacking) {
+		if (isAttacking && framesSpriteDano == 0) {
 			/* --- Renderizando Ataque (Sistema de Combo) --- */
 			BufferedImage[] comboSprites = null;
 
@@ -540,13 +550,12 @@ public class Player extends Entity {
 			}
 
 			/* --- Aplicando Sprite de Dano ou Sprite da Animação --- */
-			if (dano) {
+			if (framesSpriteDano > 0) {
 				if (lastDir == right_dir) spriteAtual = danoPlayerRight;
 				else if (lastDir == left_dir) spriteAtual = danoPlayerLeft;
 				else if (lastDir == up_dir) spriteAtual = danoPlayerUp;
 				else spriteAtual = danoPlayerDown;
-			}
-			if(isParrying) {
+			} else if (isParrying) {
 				if (lastDir == right_dir) spriteAtual = ParryRight;
 				else if (lastDir == left_dir) spriteAtual = ParryLeft;
 				else if (lastDir == up_dir) spriteAtual = ParryUp;

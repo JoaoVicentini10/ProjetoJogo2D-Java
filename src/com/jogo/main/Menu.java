@@ -10,7 +10,10 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
+import com.jogo.entidades.Npc;
 import com.jogo.world.Tile;
 import com.jogo.world.World;
 
@@ -52,9 +55,11 @@ public class Menu {
 			enter = false;
 			if (options[currentOption] == "Iniciar" || options[currentOption] == "Continuar") {
 				Game.gameState = "normal";
+				if (!pausa) {
+					file = new File("save.txt");
+					file.delete(); // Deleta save só ao iniciar novo jogo, nunca ao continuar
+				}
 				pausa = false;
-				file = new File("save.txt");
-				file.delete(); // Deleta save ao iniciar novo jogo
 			} else if (options[currentOption] == "Carregar") {
 				file = new File("save.txt");
 				if (file.exists()) {
@@ -71,17 +76,26 @@ public class Menu {
 
 	// Aplica os dados carregados ao estado atual do jogo
 	public static void applySave(String str) {
-		String[] spl = str.split("/");
-		for (int i = 0; i < spl.length; i++) {
-			String[] spl2 = spl[i].split(":");
-			switch (spl2[0]) {
-				case "level":
-					World.restartGame("level" + spl2[1] + ".png", false);
-					Game.gameState = "normal";
-					pausa = false;
-					break;
-			}
+		Map<String, Integer> dados = new HashMap<>();
+		for (String item : str.split("/")) {
+			String[] par = item.split(":");
+			if (par.length == 2) dados.put(par[0], Integer.parseInt(par[1]));
 		}
+		if (!dados.containsKey("level")) return;
+		
+		int level = dados.get("level");
+		// Saves antigos só têm a fase: do level 2 em diante o jogador já tinha a katana
+		boolean arma = dados.getOrDefault("arma", level > 1 ? 1 : 0) == 1;
+		
+		Npc.tutorialConcluido = arma;
+		Game.CUR_LEVEL = level;
+		World.restartGame("level" + level + ".png", true);
+		Game.player.arma = arma;
+		Game.player.vida = dados.getOrDefault("vida", Game.player.vidamax);
+		Game.player.poder = dados.getOrDefault("poder", 0);
+		Game.canParry = dados.getOrDefault("parry", 0) == 1;
+		Game.gameState = "normal";
+		pausa = false;
 	}
 
 	// Lê o arquivo TXT e descriptografa os dados
@@ -94,7 +108,7 @@ public class Menu {
 				BufferedReader reader = new BufferedReader(new FileReader("save.txt"));
 				try {
 					while ((singleLine = reader.readLine()) != null) {
-						String[] trans = singleLine.split(":");
+						String[] trans = singleLine.split(":", 2);
 						char[] val = trans[1].toCharArray();
 						trans[1] = "";
 						for (int i = 0; i < val.length; i++) {
@@ -103,7 +117,11 @@ public class Menu {
 						}
 						line += trans[0] + ":" + trans[1] + "/";
 					}
-				} catch (IOException e) {}
+				} catch (IOException e) {
+				} finally {
+					// Sem fechar, o Windows não deixa apagar o save depois
+					try { reader.close(); } catch (IOException e) {}
+				}
 			} catch (FileNotFoundException e) {}
 		}
 		return line;

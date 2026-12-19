@@ -3,49 +3,32 @@ package com.jogo.entidades;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.util.List;
 
 import com.jogo.main.Game;
 import com.jogo.world.AStar;
 import com.jogo.world.Camera;
-import com.jogo.world.Node;
 import com.jogo.world.Vector2i;
 import com.jogo.world.World;
 
 public class Mini_boss extends Enemy {
 	
-	/* --- Atributos de Status e Física --- */
-	public int life = 30;
-	private double speed = 0.8; // Um pouco mais lento por ser pesado
-	private double knockbackDx = 0, knockbackDy = 0, knockbackSpeed = 0;
-	
-	/* --- Direções --- */
-	// Usamos as mesmas do Enemy para manter compatibilidade
-	
-	/* --- Variáveis de Animação e Máscara de Colisão --- */
-	private int frames = 0, maxFrames = 15, index = 0, maxIndex = 3; 
-	private int maskx = 4, masky = 4, maskw = 24, maskh = 28;
-	
-	/* --- Variáveis de Ataque --- */
-	public boolean isAttacking = false;
-	private int attackFrames = 0, maxAttackFrames = 10, attackIndex = 0;
+	// Vida, velocidade, dano, ataque e knockback são os campos herdados de Enemy.
+	// Não declare de novo aqui: os golpes do jogador alteram os campos de Enemy.
 	
 	/* --- Sprites --- */ 
 	public BufferedImage[] rightMBoss, leftMBoss, upMBoss, downMBoss;
 	private BufferedImage[] MBossAttackRight, MBossAttackLeft, MBossAttackUp, MBossAttackDown;
 	public static BufferedImage MBossBranco, MBossMorto;
 	
-	/* --- Estados de Dano e Stun --- */
-	public boolean dano = false;
-	private int damageFrames = 15; 
-	private int damageCurrent = 0;
-
-	/* --- Inteligência Artificial --- */
-	protected List<Node> path;
-	private int timerPath = 0;
-
 	public Mini_boss(int x, int y, int width, int height, BufferedImage sprite) {
 		super(x, y, width, height, sprite);
+		
+		/* --- Atributos próprios do mini-boss --- */
+		life = 30;
+		speed = 0.8; // Um pouco mais lento por ser pesado
+		maxFrames = 15;
+		maxIndex = 3;
+		maskx = 4; masky = 4; maskw = 24; maskh = 28;
 		
 		/* --- Inicialização de Sprites de Movimento (32x32) --- */
 		rightMBoss = new BufferedImage[4];
@@ -68,11 +51,11 @@ public class Mini_boss extends Enemy {
 		
 		for(int i = 0; i < 4; i++) {
 			// Laterais: 48x32
-			MBossAttackRight[i] = Game.spritesheet_Inimigo02.getSprite(0 + (i*48), 64, 48, 32);
-			MBossAttackLeft[i] = Game.spritesheet_Inimigo02.getSprite(0 + (i*48), 96, 48, 32);
+			MBossAttackRight[i] = Game.spritesheet_Inimigo02.getSprite(0 + (i*48), 96, 48, 32);
+			MBossAttackLeft[i] = Game.spritesheet_Inimigo02.getSprite(0 + (i*48), 64, 48, 32);
 			// Cima/Baixo: 32x48
-			MBossAttackUp[i] = Game.spritesheet_Inimigo02.getSprite(192 + (i*32), 64, 32, 48); 
-			MBossAttackDown[i] = Game.spritesheet_Inimigo02.getSprite(0 + (i*32), 128, 32, 48);
+			MBossAttackUp[i] = Game.spritesheet_Inimigo02.getSprite(192 + (i*32), 112, 32, 48);
+			MBossAttackDown[i] = Game.spritesheet_Inimigo02.getSprite(192 + (i*32), 64, 32, 48);
 		}
 		
 		MBossBranco = Game.spritesheet_Inimigo02.getSprite(256, 0, 32, 32);
@@ -94,6 +77,7 @@ public class Mini_boss extends Enemy {
 						}
 						if (path != null && path.size() > 0) { followPath(path); }
 					} else {
+						virarParaJogador();
 						isAttacking = true;
 						attackIndex = 0;
 						attackFrames = 0;
@@ -131,6 +115,31 @@ public class Mini_boss extends Enemy {
 		if (life <= 0) { this.morto(); }
 	}
 	
+	// Ataca na direção em que o jogador está, não na direção em que andava
+	private void virarParaJogador() {
+		int dx = (Game.player.getX() + 8) - (getX() + 16);
+		int dy = (Game.player.getY() + 8) - (getY() + 16);
+		if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? right_dir : left_dir;
+		else dir = dy > 0 ? down_dir : up_dir;
+	}
+	
+	// Cada projétil acerta o boss uma vez só e é destruído
+	public void collidingBullet() {
+		for (int i = 0; i < Game.poder.size(); i++) {
+			PoderUsado p = Game.poder.get(i);
+			if (Entity.isColidding(this, p)) {
+				life -= 5;
+				dano = true;
+				World.gerarParticulas(20, getX() + 16, getY() + 16);
+				Game.poder.remove(p);
+				return;
+			}
+		}
+	}
+	
+	// Pesado demais para ser arrastado pelo poder
+	public void setArraste(double dx, double dy, double spd) {}
+	
 	public void verificarColisaoAtaqueInimigo() {
 	    Rectangle attackMask = null;
 	    // Ajuste das máscaras para o tamanho dos sprites de ataque (48x32 ou 32x48)
@@ -152,8 +161,7 @@ public class Mini_boss extends Enemy {
 	            this.isAttacking = false; 
 	            Game.player.isParrying = false;
 	        } else if (!Game.player.dano) { 
-	            Game.player.vida -= 1;
-	            Game.player.dano = true;
+	            Game.player.levarDano(1);
 	            World.gerarParticulas(5, Game.player.getX() + 8, Game.player.getY() + 8);
 	        }
 	    }

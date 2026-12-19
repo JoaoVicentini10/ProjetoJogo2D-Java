@@ -18,24 +18,24 @@ public class Npc extends Entity {
 	 *  Use {inimigos} para mostrar quantos inimigos ainda restam.
 	 * ===================================================================== */
 
-	// Level 1: assim que o jogador nasce (instruções de movimentação)
+	// Level 1: assim que o jogador nasce (ao fechar, os comandos aparecem na tela)
 	public static String[] FALAS_INICIO = {
-		"[FALA PROVISÓRIA] Boas-vindas e instruções de movimentação."
+		"Hmmmm, pegue a espada"
 	};
 
-	// Level 1: quando o jogador pega a katana (instruções de ataque)
+	// Level 1: quando o jogador pega a katana (ao fechar, os botões de ataque aparecem na tela)
 	public static String[] FALAS_KATANA = {
-		"[FALA PROVISÓRIA] Instruções de ataque."
+		"Agora mate todos"
 	};
 
 	// Quando o jogador encosta na saída e ainda há inimigos vivos
 	public static String[] FALAS_SAIDA_BLOQUEADA = {
-		"[FALA PROVISÓRIA] Ainda restam {inimigos} inimigos."
+		"Ainda restam {inimigos} inimigos."
 	};
 
 	// Quando o jogador fala com o velho na saída depois de limpar a fase
 	public static String[] FALAS_SAIDA_LIBERADA = {
-		"[FALA PROVISÓRIA] Pode seguir em frente."
+		"Pode seguir em frente."
 	};
 
 	// Level 2: velho que ensina o parry (falas antigas, sem mudança)
@@ -111,6 +111,11 @@ public class Npc extends Entity {
 				charIndex++;
 			}
 		}
+	}
+
+	// Entre a primeira fala e pegar a katana
+	public boolean esperandoKatana() {
+		return tutorial && etapa == Etapa.ESPERANDO_KATANA;
 	}
 
 	/* --- Chamado ao apertar ENTER ou E --- */

@@ -156,7 +156,7 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		frame.setResizable(false);
 		frame.pack();
 		try {
-			imagem = ImageIO.read(getClass().getResource("/icon.png"));
+			imagem = ImageIO.read(getClass().getResource("/Icon.png"));
 		}catch(IOException e) {
 			e.printStackTrace();
 		}
@@ -199,8 +199,8 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 			// Salvar o jogo
 			if(this.saveGame) {
 				this.saveGame = false;
-				String[] opt1 = {"level"};
-				int [] opt2 = {Game.CUR_LEVEL};
+				String[] opt1 = {"level", "vida", "poder", "arma", "parry"};
+				int [] opt2 = {Game.CUR_LEVEL, player.vida, player.poder, player.arma ? 1 : 0, canParry ? 1 : 0};
 				Menu.saveGame(opt1,opt2,10);
 				UI.mostrarJogoSalvo();
 			}
@@ -279,6 +279,7 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		world.render(g); // Cenário
 		for(int i = 0; i < entities.size(); i++) { // Entidades
 			Entity e = entities.get(i);
+			if(e == player) continue; // desenhado depois, por cima de todos
 			e.render(g);
 		}
 		for(int i = 0;i  < poder.size();i++) { // Poder
@@ -349,6 +350,13 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 				render();
 				frames++;
 				delta--;
+			}else {
+				// Descansa até o próximo frame em vez de ocupar a CPU inteira
+				try {
+					Thread.sleep(1);
+				} catch (InterruptedException e) {
+					e.printStackTrace();
+				}
 			}
 			
 			if(System.currentTimeMillis() - timer >= 1000) {
