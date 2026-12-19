@@ -57,7 +57,6 @@ res/            # Sprites, mapas e fonte
 
 ## Próximos passos
 
-- [ ] Corrigir o mini-boss, que ainda não recebe dano
 - [ ] Trocar o pulo por um dash
 - [ ] Melhorar a recompensa do parry
 - [ ] Novos tipos de inimigos
