@@ -20,6 +20,14 @@ public class Sprites {
 		public static BufferedImage VELHO_DIALOGO = Game.spritesheet_Tiles.getSprite(16, 80, 16, 16);
 		public static BufferedImage E = Game.spritesheet_Tiles.getSprite(32, 80, 16, 16);
 		
+		//FINAL DO JOGO
+		public static BufferedImage[] FOGUEIRA = {
+				Game.spritesheet_Tiles.getSprite(0, 96, 16, 16),
+				Game.spritesheet_Tiles.getSprite(16, 96, 16, 16),
+				Game.spritesheet_Tiles.getSprite(32, 96, 16, 16)
+		};
+		public static BufferedImage BANCO = Game.spritesheet_Tiles.getSprite(48, 96, 16, 16);
+		
 		//VIDA
 		public static BufferedImage CHAPEU_VIDA = Game.spritesheet_Tiles.getSprite(0, 64, 16, 16);
 		public static BufferedImage CHAPEU_VIDA_PRETO = Game.spritesheet_Tiles.getSprite(16, 64, 16, 16);

@@ -25,6 +25,7 @@ import java.util.Random;
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 
+import com.jogo.entidades.Banco;
 import com.jogo.entidades.Enemy;
 import com.jogo.entidades.Entity;
 import com.jogo.entidades.Npc;
@@ -81,6 +82,10 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 	public static Random rand;
 	public UI ui;
 	public Menu menu;
+	private CenaFinal cenaFinal;
+	// Pedidos do teclado, atendidos no tick para não mexer no mundo no meio de um frame
+	private volatile boolean pediuSentar = false;
+	private volatile boolean pediuVoltarAoMenu = false;
 	
 	/* --- Estados e logica de jogo --- */
 	public static String gameState = "menu";	//Controla o modo do jogo
@@ -151,7 +156,7 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 	/* --- Criação da janela ---*/
 	public void initFrame() {
 		Image imagem = null;
-		frame = new JFrame("Jogo");
+		frame = new JFrame("Katana");
 		frame.add(this);
 		frame.setResizable(false);
 		frame.pack();
@@ -212,6 +217,16 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 				return;
 			}
 			
+			if(pediuSentar) {
+				pediuSentar = false;
+				Banco banco = CenaFinal.bancoDaFase();
+				if(banco != null && banco.podeSentar()) {
+					cenaFinal = new CenaFinal(banco);
+					gameState = "final";
+					return;
+				}
+			}
+			
 			// Sistema de criar as entidades
 			for(int i = 0; i < entities.size(); i++) {
 				Entity e = entities.get(i);
@@ -241,6 +256,12 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 				World.restartGame(newWorld, true);
 			}
 			// Menu
+		}else if(gameState == "final") {
+			cenaFinal.tick();
+			if(pediuVoltarAoMenu) {
+				pediuVoltarAoMenu = false;
+				CenaFinal.voltarAoMenu();
+			}
 		}else if(gameState == "menu") {
 			player.updateCamera();
 			menu.tick();
@@ -289,10 +310,14 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 			atq.get(i).render(g);
 		}
 		
-		player.render(g); // Jogador
-		ui.render(g); // Interface 
-		if(npc != null) {
-		    npc.renderUI(g); 
+		if(gameState == "final") {
+			cenaFinal.render(g); // Desenha o jogador sentado e esconde a interface
+		}else {
+			player.render(g); // Jogador
+			ui.render(g); // Interface 
+			if(npc != null) {
+			    npc.renderUI(g); 
+			}
 		}
 		
 		g = bs.getDrawGraphics();
@@ -314,7 +339,7 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		}
 		
 		//Sistema para renderizar o minimapa
-		if(gameState != "menu") {
+		if(gameState != "menu" && gameState != "final") {
 			World.renderMiniMapa();
 			g.fillRect(778, 18, (World.WIDTH*5)/2 + 4, (World.HEIGHT*5)/2 + 4);
 			g.drawImage(minimapa, 780, 20,(World.WIDTH*5)/2, (World.HEIGHT*5)/2 ,  null);
@@ -368,6 +393,17 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		
 		stop();
 	}
+	// E ou ENTER: senta no banco do final ou conversa com o NPC
+	private void interagir() {
+		if(gameState != "normal") return;
+		Banco banco = CenaFinal.bancoDaFase();
+		if(banco != null && banco.podeSentar()) {
+			pediuSentar = true;
+		}else if(npc != null) {
+			npc.interagir();
+		}
+	}
+	
 	/* --- Sistema de inputs do teclado --- */
 	@Override
 	public void keyTyped(KeyEvent e) {
@@ -409,12 +445,14 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 				menu.enter = true;
 			}
 			
-			if(npc != null && gameState == "normal") {
-				npc.interagir();
+			if(gameState == "final") {
+				if(cenaFinal.terminou()) pediuVoltarAoMenu = true;
+			}else {
+				interagir();
 			}
 		}
 		
-		if(e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+		if(e.getKeyCode() == KeyEvent.VK_ESCAPE && gameState != "final") {
 			gameState = "menu";
 			Menu.pausa = true;
 		}if(e.getKeyCode() == KeyEvent.VK_SPACE) {
@@ -426,9 +464,7 @@ public class Game extends Canvas implements Runnable, KeyListener, MouseListener
 		}
 		
 		if(e.getKeyCode() == KeyEvent.VK_E) {
-		    if(npc != null && gameState == "normal") {
-				npc.interagir();
-			}
+		    interagir();
 		}
 		
 		if(e.getKeyCode() == KeyEvent.VK_C) {

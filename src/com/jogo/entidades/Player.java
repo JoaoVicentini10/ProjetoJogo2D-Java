@@ -404,6 +404,11 @@ public class Player extends Entity {
 		}
 	}
 	
+	// Usado na cena final
+	public BufferedImage getSpriteFrente() {
+		return arma ? idlePlayerDownSword[0] : idlePlayerDown[0];
+	}
+	
 	public void levarDano(int quantidade) {
 		vida -= quantidade;
 		dano = true;

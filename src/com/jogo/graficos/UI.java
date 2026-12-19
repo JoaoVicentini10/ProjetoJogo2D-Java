@@ -10,6 +10,8 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.jogo.entidades.Banco;
+import com.jogo.main.CenaFinal;
 import com.jogo.main.Game;
 
 public class UI {
@@ -116,6 +118,8 @@ public class UI {
 			}
 			if (!aprendeuPoder && Game.player.poder > 0) linhas.add("X: usar poder");
 		}
+		Banco banco = CenaFinal.bancoDaFase();
+		if (banco != null && banco.liberado()) linhas.add(banco.podeSentar() ? "E: sentar" : "Descanse perto da fogueira");
 		if (linhas.isEmpty()) return;
 		
 		g.setFont(FONTE_TEXTO);

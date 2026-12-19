@@ -8,8 +8,10 @@ import java.util.ArrayList;
 import javax.imageio.ImageIO;
 
 import com.jogo.entidades.Arma;
+import com.jogo.entidades.Banco;
 import com.jogo.entidades.Enemy;
 import com.jogo.entidades.Entity;
+import com.jogo.entidades.Fogueira;
 import com.jogo.entidades.Lifepack;
 import com.jogo.entidades.Mini_boss;
 import com.jogo.entidades.Npc;
@@ -115,6 +117,10 @@ public class World {
 						Game.entities.add(pack);
 					}
 					else if (pixelAtual == 0xFFD95763) Game.entities.add(new Poder(xx*16,yy*16, 16, 16, Sprites.PODER_EN));
+					
+					// Final do jogo: fogueira (FF7F00) e banco (7F7F7F)
+					else if (pixelAtual == 0xFFFF7F00) Game.entities.add(new Fogueira(xx*16, yy*16));
+					else if (pixelAtual == 0xFF7F7F7F) Game.entities.add(new Banco(xx*16, yy*16));
 					
 					// Parede de Transição
 					// Exemplo no loop de pixels do World.java
